@@ -1,0 +1,10 @@
+SedaNevis
+Copyright 2027 Daryoosh Borzuei (https://github.com/daryooshborzuei)
+Licensed under the Apache License 2.0 (see LICENSE).
+
+This program includes:
+- TinyASR (engine, in vendor/tinyasr, and models), https://github.com/dkaraush/tinyasr, commit 82df8aaa266baacd80f54f80459028dd24e55b31,
+  Apache License 2.0. vendor/tinyasr/Cargo.toml no longer names the README, which is left out; the code is unchanged.
+  The models were trained primarily on YODAS v3 (ESPnet, CC BY 3.0).
+- Silero VAD, https://github.com/snakers4/silero-vad, MIT License.
+- The Rust crates flate2, miniz_oxide, crc32fast, simd-adler32, adler2, cfg-if and windows-sys (MIT or Apache 2.0).
