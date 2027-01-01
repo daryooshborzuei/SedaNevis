@@ -5,6 +5,9 @@ pkg=io.github.daryooshborzuei.sedanevis
 mkdir -p test-results
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
+# a slow emulator's "... isn't responding" windows would cover the app
+adb shell settings put global hide_error_dialogs 1
+sleep 20
 adb logcat -c
 adb shell am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee test-results/tests.txt
 adb logcat -d > test-results/logcat.txt
