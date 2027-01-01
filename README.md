@@ -6,13 +6,15 @@
 
 ساختهٔ [داریوش برزوئی](https://github.com/daryooshborzuei)
 
-کیبورد صوتی آفلاین برای ویندوز: شورت‌کات را نگه دارید، فارسی یا انگلیسی صحبت کنید، رها کنید؛ متن در محل نشانگر نوشته می‌شود.
+کیبورد صوتی آفلاین برای **ویندوز** و **اندروید**.
+
+در ویندوز: شورت‌کات را نگه دارید، فارسی یا انگلیسی صحبت کنید، رها کنید؛ متن در محل نشانگر نوشته می‌شود.
 
 - **کاملاً آفلاین:** موتور و مدل‌ها داخل خود فایل exe هستند و برنامه هیچ کد شبکه‌ای ندارد.
 - **فارسی و انگلیسی،** با تشخیص خودکار زبان هر دیکته.
 - **بدون نصب:** یک فایل exe. ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی.
 
-## استفاده
+## ویندوز
 
 1. فایل `SedaNevis.exe` را از [صفحهٔ انتشار](https://github.com/daryooshborzuei/SedaNevis/releases/latest) بگیرید و اجرا کنید. آیکون میکروفون کنار ساعت ویندوز ظاهر می‌شود.
 2. نشانگر را در هر برنامه‌ای که می‌خواهید بگذارید.
@@ -23,6 +25,18 @@
 با کلیک روی آیکون می‌توانید شورت‌کات، زبان گفتار، روش نوشتن (تایپ یا چسباندن)، واژه‌های اختصاصی و اجرای خودکار با ویندوز را تنظیم کنید.
 
 **واژه‌های اختصاصی:** نام‌ها و اصطلاحات تخصصی را در فایلی که از منو باز می‌شود بنویسید، هر کدام در یک خط.
+
+## اندروید
+
+<p align="center"><img src="docs/android.png" width="820" alt="صدانویس روی اندروید"></p>
+
+1. فایل `SedaNevis.apk` را از [صفحهٔ انتشار](https://github.com/daryooshborzuei/SedaNevis/releases/latest) بگیرید و نصب کنید (اندروید ۷ به بالا).
+2. برنامه را باز کنید و سه مرحلهٔ اول آن را انجام دهید: اجازهٔ میکروفون، فعال کردن کیبورد و انتخاب آن.
+3. در هر برنامه‌ای روی جای نوشتن بزنید، میکروفون را نگه دارید، صحبت کنید و رها کنید. با یک ضربهٔ کوتاه هم ضبط شروع می‌شود و با ضربهٔ بعدی تمام.
+
+برای انصراف، انگشت را از میکروفون دور کنید یا ضربدر را بزنید. دکمهٔ کیبورد در گوشهٔ پایین، شما را به کیبورد قبلی برمی‌گرداند.
+
+برنامهٔ اندروید اصلاً اجازهٔ اینترنت ندارد؛ پس خود اندروید هم جلوی هر اتصالی را می‌گیرد.
 
 ## محدودیت‌ها
 
@@ -40,9 +54,13 @@
 
 Created by [Daryoosh Borzuei](https://github.com/daryooshborzuei). Download: [latest release](https://github.com/daryooshborzuei/SedaNevis/releases/latest).
 
-An offline push-to-talk voice keyboard for Windows 10/11 (x64). Hold `Ctrl + Win`, speak Persian or English, release, and the text is typed at the cursor. The language is detected for each dictation. Engine and models are inside the single exe; the program has no network code. Click the tray icon for the settings (the menu can be switched to English).
+An offline push-to-talk voice keyboard for Windows and Android.
+
+**Windows 10/11 (x64).** Hold `Ctrl + Win`, speak Persian or English, release, and the text is typed at the cursor. The language is detected for each dictation. Engine and models are inside the single exe; the program has no network code. Click the tray icon for the settings (the menu can be switched to English).
 
 Settings and your own word list are kept in `%LOCALAPPDATA%\SedaNevis`. Audio and recognized text are never written to disk.
+
+**Android 7 and later.** Install `SedaNevis.apk`, open the app and take its three steps (allow the microphone, turn the keyboard on, choose it). Then tap where you write in any app, hold the microphone, speak and release; or tap it to start and tap again to finish. The app does not have the internet permission.
 
 ## Building
 
@@ -54,6 +72,8 @@ cargo build --release      # target\release\SedaNevis.exe
 ```
 
 On Linux: `scripts/get-models.sh`, mingw-w64, and `cargo build --release --target x86_64-pc-windows-gnu`.
+
+Android: with the Android SDK (API 35), its NDK and Gradle 8.11, run `scripts/get-models.sh`, `android/build-native.sh` and, in `android`, `gradle assembleRelease`. `android/test-on-device.sh` tests the debug build on a connected device; GitHub Actions does all of this on every change.
 
 `SedaNevis.exe --transcribe in.wav out.txt [fa|en]` recognizes a 16 kHz mono 16-bit WAV file, for testing.
 

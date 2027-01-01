@@ -7,4 +7,5 @@ This program includes:
   Apache License 2.0. vendor/tinyasr/Cargo.toml no longer names the README, which is left out; the code is unchanged.
   The models were trained primarily on YODAS v3 (ESPnet, CC BY 3.0).
 - Silero VAD, https://github.com/snakers4/silero-vad, MIT License.
-- The Rust crates flate2, miniz_oxide, crc32fast, simd-adler32, adler2, cfg-if and windows-sys (MIT or Apache 2.0).
+- The Rust crates flate2, miniz_oxide, crc32fast, simd-adler32, adler2, cfg-if, windows-sys, and for Android jni, jni-sys,
+  cesu8, combine, bytes, memchr, log, thiserror and libc (MIT, Apache 2.0 or Unlicense).
