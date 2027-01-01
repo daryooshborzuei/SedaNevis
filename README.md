@@ -6,13 +6,18 @@
 
 ساختهٔ [داریوش برزوئی](https://github.com/daryooshborzuei)
 
-کیبورد صوتی آفلاین برای **ویندوز** و **اندروید**.
+کیبورد صوتی آفلاین برای **ویندوز** و **اندروید**: نگه دارید، فارسی یا انگلیسی صحبت کنید و رها کنید؛ متن در محل نشانگر نوشته می‌شود.
 
-در ویندوز: شورت‌کات را نگه دارید، فارسی یا انگلیسی صحبت کنید، رها کنید؛ متن در محل نشانگر نوشته می‌شود.
+## دانلود
 
-- **کاملاً آفلاین:** موتور و مدل‌ها داخل خود فایل exe هستند و برنامه هیچ کد شبکه‌ای ندارد.
+- **ویندوز ۱۰ و ۱۱ (۶۴ بیتی):** [دانلود SedaNevis.exe](https://github.com/daryooshborzuei/SedaNevis/releases/latest/download/SedaNevis.exe)، بدون نیاز به نصب
+- **اندروید ۷ به بالا:** [دانلود SedaNevis.apk](https://github.com/daryooshborzuei/SedaNevis/releases/latest/download/SedaNevis.apk)
+
+## ویژگی‌ها
+
+- **کاملاً آفلاین:** موتور و مدل‌ها داخل خود برنامه هستند و صدای شما از دستگاه بیرون نمی‌رود.
 - **فارسی و انگلیسی،** با تشخیص خودکار زبان هر دیکته.
-- **بدون نصب:** یک فایل exe. ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی.
+- **رایگان و متن‌باز.**
 
 ## ویندوز
 
@@ -52,7 +57,7 @@
 
 ## English
 
-Created by [Daryoosh Borzuei](https://github.com/daryooshborzuei). Download: [latest release](https://github.com/daryooshborzuei/SedaNevis/releases/latest).
+Created by [Daryoosh Borzuei](https://github.com/daryooshborzuei). Download for [Windows](https://github.com/daryooshborzuei/SedaNevis/releases/latest/download/SedaNevis.exe) or [Android](https://github.com/daryooshborzuei/SedaNevis/releases/latest/download/SedaNevis.apk).
 
 An offline push-to-talk voice keyboard for Windows and Android.
 
