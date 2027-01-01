@@ -36,10 +36,16 @@
 <p align="center"><img src="docs/android.png" width="820" alt="صدانویس روی اندروید"></p>
 
 1. فایل `SedaNevis.apk` را از [صفحهٔ انتشار](https://github.com/daryooshborzuei/SedaNevis/releases/latest) بگیرید و نصب کنید (اندروید ۷ به بالا).
-2. برنامه را باز کنید و سه مرحلهٔ اول آن را انجام دهید: اجازهٔ میکروفون، فعال کردن کیبورد و انتخاب آن.
-3. در هر برنامه‌ای روی جای نوشتن بزنید، میکروفون را نگه دارید، صحبت کنید و رها کنید. با یک ضربهٔ کوتاه هم ضبط شروع می‌شود و با ضربهٔ بعدی تمام.
+2. برنامه را باز کنید و اجازهٔ میکروفون را بدهید.
+3. یکی از این دو روش را فعال کنید، یا هر دو را:
 
-برای انصراف، انگشت را از میکروفون دور کنید یا ضربدر را بزنید. دکمهٔ کیبورد در گوشهٔ پایین، شما را به کیبورد قبلی برمی‌گرداند.
+**دکمهٔ شناور:** یک میکروفون محو کنار صفحه، بدون عوض کردن کیبورد خودتان. آن را لمس کنید و صحبت کنید؛ با لمس دوباره یا پس از چند لحظه سکوت، متن در محل نشانگر نوشته می‌شود. می‌توانید دکمه را نگه دارید و صحبت کنید، بکشید و جابه‌جا کنید، یا روی ضربدر پایین صفحه رها کنید تا پنهان شود.
+
+**کیبورد صدانویس:** یک کیبورد با میکروفون بزرگ. میکروفون را نگه دارید، صحبت کنید و رها کنید؛ یا یک بار بزنید تا شروع شود و بار دیگر تا تمام شود.
+
+دکمهٔ شناور به دسترسی «دسترس‌پذیری» اندروید نیاز دارد، چون اندروید فقط با آن اجازه می‌دهد برنامه‌ای در برنامهٔ دیگر بنویسد. صدانویس از آن فقط برای نمایش دکمه و نوشتن گفته‌های شما استفاده می‌کند. اگر در اندروید ۱۳ به بعد پیام «Restricted setting» آمد، راهنمای رفع آن داخل برنامه هست.
+
+تم روشن و تیره، و زبان فارسی و انگلیسی برنامه در بخش «ظاهر برنامه» انتخاب می‌شود.
 
 برنامهٔ اندروید اصلاً اجازهٔ اینترنت ندارد؛ پس خود اندروید هم جلوی هر اتصالی را می‌گیرد.
 
@@ -65,7 +71,12 @@ An offline push-to-talk voice keyboard for Windows and Android.
 
 Settings and your own word list are kept in `%LOCALAPPDATA%\SedaNevis`. Audio and recognized text are never written to disk.
 
-**Android 7 and later.** Install `SedaNevis.apk`, open the app and take its three steps (allow the microphone, turn the keyboard on, choose it). Then tap where you write in any app, hold the microphone, speak and release; or tap it to start and tap again to finish. The app does not have the internet permission.
+**Android 7 and later.** Install `SedaNevis.apk`, open the app and allow the microphone. Then turn on one of two ways to write, or both:
+
+- **Floating button:** a faint microphone at the edge of the screen, next to whatever keyboard you use. Tap it and speak; tap again, or just stop speaking, and the text is written at the cursor. Hold it to speak while it is held, drag it elsewhere, or drop it on the cross to put it away. It needs Android's accessibility permission, the only way for an app to write into another; it is used for nothing but the button and your dictated text.
+- **SedaNevis keyboard:** hold its microphone, speak and release; or tap it to start and tap again to finish.
+
+Light and dark themes, and Persian or English for the app itself. The app does not have the internet permission.
 
 ## Building
 

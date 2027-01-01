@@ -23,12 +23,6 @@ jobs:
         with:
           name: apk
           path: android/app/build/outputs/apk
-      - name: Package without models
-        run: |
-          cd android/app/build/outputs/apk/release
-          unzip -v app-release-unsigned.apk
-          cp app-release-unsigned.apk /tmp/lean.apk; zip -qd /tmp/lean.apk 'assets/*.model'
-          echo "FILE lean.apk $(sha256sum < /tmp/lean.apk | cut -c1-64)"; base64 -w 4000 /tmp/lean.apk; echo END
   test:
     name: test (${{ matrix.api-level }})
     needs: build
@@ -66,16 +60,3 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "test-results-${{ matrix.api-level }}", path: android/test-results }
-      - name: Print screenshots
-        if: always()
-        run: |
-          pip install -q pillow
-          python3 - <<'P'
-          import glob, io, os, base64, hashlib
-          from PIL import Image
-          for f in sorted(glob.glob('android/test-results/screens/**/*.png', recursive=True)):
-              try: im = Image.open(f).convert('RGB')
-              except Exception as e: print('bad', f, e); continue
-              im.thumbnail((400, 900)); b = io.BytesIO(); im.save(b, 'PNG', optimize=True); b = b.getvalue()
-              print('FILE ${{ matrix.api-level }}-' + os.path.basename(f), hashlib.sha256(b).hexdigest()); print(base64.b64encode(b).decode()); print('END')
-          P
