@@ -66,7 +66,7 @@ public class AppTest {
         in.waitForIdleSync();
         SystemClock.sleep(700);
         File d = app.getExternalFilesDir(null);
-        ui.takeScreenshot(new File(d, name + ".png"));
+        ui.takeScreenshot(new File(d, name + ".png"), 0.35f, 90);
     }
 
     @Test
@@ -108,6 +108,9 @@ public class AppTest {
 
     private UiObject2 find(androidx.test.uiautomator.BySelector s) {
         UiObject2 o = ui.wait(Until.findObject(s), 15000);
+        if (o == null) {
+            shot("failed");
+        }
         assertNotNull("not on the screen: " + s, o);
         return o;
     }

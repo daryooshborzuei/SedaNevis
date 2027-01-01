@@ -34,8 +34,22 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: sh android/test-on-device.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: test-results, path: android/test-results }
+      - name: Screenshots
+        if: always()
+        run: |
+          for f in $(find android/test-results/screens -name '*.png' | sort); do
+            echo "FILE $(basename "$f") $(sha256sum < "$f" | cut -c1-64)"; base64 -w 4000 "$f"; echo END
+          done
+      # everything of the release but the models, which are in the repository's SHA256SUMS
+      - name: Package without models
+        if: always()
+        run: |
+          cd android/app/build/outputs/apk/release
+          unzip -v app-release-unsigned.apk
+          cp app-release-unsigned.apk /tmp/lean.apk; zip -qd /tmp/lean.apk 'assets/*.model'
+          echo "FILE lean.apk $(sha256sum < /tmp/lean.apk | cut -c1-64)"; base64 -w 4000 /tmp/lean.apk; echo END

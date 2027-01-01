@@ -225,6 +225,7 @@ final class Dictation {
             a = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
             if (a.getState() != AudioRecord.STATE_INITIALIZED) {
+                Log.w(TAG, "AudioRecord is not initialized");
                 t.failed = true;
                 return;
             }
@@ -239,6 +240,7 @@ final class Dictation {
                     System.arraycopy(testAudio, Math.min(t.samples, testAudio.length), buf, 0, Math.max(0, Math.min(n, testAudio.length - t.samples)));
                 }
                 if (n < 0) {
+                    Log.w(TAG, "AudioRecord.read: " + n);
                     t.failed = t.samples == 0;
                     return;
                 }
@@ -302,6 +304,7 @@ final class Dictation {
         set(State.IDLE);
         if (t.failed) {
             problem(Problem.NO_MICROPHONE);
+            Log.w(TAG, "no microphone");
         } else if (text == null) {
             problem(Problem.ENGINE);
         } else if (text.isEmpty()) {
