@@ -137,8 +137,12 @@ public class AppTest {
         find(By.textContains("کیبورد صوتی آفلاین"));
         shot("1-setup");
         ui.executeShellCommand("pm grant " + PKG + " android.permission.RECORD_AUDIO");
-        ui.executeShellCommand("ime enable " + PKG + "/.VoiceKeyboard");
-        ui.executeShellCommand("ime set " + PKG + "/.VoiceKeyboard");
+        // the system needs a moment to notice a keyboard that has just been installed
+        String id = PKG + "/.VoiceKeyboard";
+        for (int i = 0; i < 20 && !ui.executeShellCommand("settings get secure default_input_method").trim().equals(id); i++) {
+            Log.i("SedaNevisTest", ui.executeShellCommand("ime enable " + id).trim() + " | " + ui.executeShellCommand("ime set " + id).trim());
+            SystemClock.sleep(1000);
+        }
         app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         find(By.textContains("همه‌چیز آماده است"));
         shot("2-ready");
