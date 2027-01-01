@@ -1,4 +1,5 @@
-//! Speech to text with TinyASR. The four official model files are inside the exe; nothing is read from the network.
+//! Speech to text with TinyASR: detects the language and recognizes a dictation. Shared by the Windows and Android
+//! programs, which hand over the model files they carry.
 
 use std::io::Read;
 use std::sync::atomic::Ordering::SeqCst;
@@ -8,10 +9,13 @@ use tinyasr::{DEFAULT_BEAM, Files, Models, Transcription, lid};
 
 use crate::clip::{Clip, RATE};
 
-static FA: &[u8] = include_bytes!("../models/fa.tzf.gz");
-static EN: &[u8] = include_bytes!("../models/en-ru-uk.tzf.gz");
-static VAD: &[u8] = include_bytes!("../models/silero_vad.onnx.gz");
-static LID: &[u8] = include_bytes!("../models/tinylid.bin.gz");
+/// The four official model files, gzipped.
+pub struct Packed<R> {
+    pub fa: R,
+    pub en: R,
+    pub vad: R,
+    pub lid: R,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Lang {
@@ -48,27 +52,27 @@ pub struct Engine {
     last: Lang,
 }
 
-fn unpack(gz: &[u8]) -> Result<Vec<u8>, String> {
-    let mut out = Vec::with_capacity(gz.len() * 5 / 4);
+fn unpack(gz: impl Read) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
     flate2::read::GzDecoder::new(gz).read_to_end(&mut out).map_err(|e| e.to_string())?;
     Ok(out)
 }
 
 impl Engine {
-    pub fn load() -> Result<Engine, String> {
-        // about the physical cores, at most 4: more threads make these small models no faster
-        let threads = (std::thread::available_parallelism().map_or(2, |n| n.get()) / 2).clamp(2, 4);
-        let vad = unpack(VAD)?;
-        let load = |gz: &[u8]| -> Result<Models, String> {
-            let mut m = Models::load(Files { asr: &unpack(gz)?, vad: &vad })?;
+    /// `threads`: how many to compute on; more than 4 make these small models no faster.
+    pub fn load(files: Packed<impl Read + Send>, threads: usize) -> Result<Engine, String> {
+        let vad = unpack(files.vad)?;
+        let load = |asr: Vec<u8>| -> Result<Models, String> {
+            let mut m = Models::load(Files { asr: &asr, vad: &vad })?;
             m.set_threads(threads);
             Ok(m)
         };
         let (fa, en) = std::thread::scope(|s| {
-            let fa = s.spawn(|| load(FA));
-            (fa.join().unwrap_or_else(|_| Err("load".into())), load(EN))
+            let fa = s.spawn(|| load(unpack(files.fa)?));
+            let en = unpack(files.en).and_then(load);
+            (fa.join().unwrap_or_else(|_| Err("load".into())), en)
         });
-        let mut lid = lid::Model::from_bytes(&unpack(LID)?)?;
+        let mut lid = lid::Model::from_bytes(&unpack(files.lid)?)?;
         lid.set_vad(&vad)?;
         lid.set_threads(threads);
         Ok(Engine { fa: fa?, en: en?, lid, last: Lang::Fa })

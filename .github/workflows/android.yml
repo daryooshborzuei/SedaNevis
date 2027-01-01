@@ -1,0 +1,15 @@
+name: Android
+on:
+  push:
+    paths: [android/**, src/clip.rs, src/engine.rs, vendor/**, .github/workflows/android.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - run: android/build-native.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: native, path: android/app/src/main/jniLibs }

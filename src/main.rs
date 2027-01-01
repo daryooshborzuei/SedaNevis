@@ -45,6 +45,18 @@ pub fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
+/// The speech models are inside the exe: nothing is installed, downloaded or read from elsewhere.
+fn load_engine() -> Result<Engine, String> {
+    let files = engine::Packed {
+        fa: &include_bytes!("../models/fa.tzf.gz")[..],
+        en: &include_bytes!("../models/en-ru-uk.tzf.gz")[..],
+        vad: &include_bytes!("../models/silero_vad.onnx.gz")[..],
+        lid: &include_bytes!("../models/tinylid.bin.gz")[..],
+    };
+    // about the physical cores
+    Engine::load(files, (std::thread::available_parallelism().map_or(2, |n| n.get()) / 2).clamp(2, 4))
+}
+
 struct Job {
     clip: Arc<Clip>,
     lang: Option<Lang>,
@@ -485,7 +497,7 @@ fn set_autostart(on: bool) {
 
 fn engine_thread(wnd: isize, jobs: mpsc::Receiver<Job>) {
     let send = |msg: u32, p: LPARAM| unsafe { PostMessageW(wnd as HWND, msg, 0, p) };
-    let mut engine = match Engine::load() {
+    let mut engine = match load_engine() {
         Ok(e) => e,
         Err(e) => {
             send(WM_READY, Box::into_raw(Box::new(Err::<(), String>(e))) as LPARAM);
@@ -542,7 +554,7 @@ fn transcribe(args: &[String]) -> Result<(), String> {
         Some("en") => Some(Lang::En),
         _ => None,
     };
-    let (text, lang) = Engine::load()?.run(&clip, lang, &config::words())?;
+    let (text, lang) = load_engine()?.run(&clip, lang, &config::words())?;
     std::fs::write(out, format!("{}\t{text}\r\n", lang.code())).map_err(|e| e.to_string())
 }
 
