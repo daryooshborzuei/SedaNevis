@@ -61,7 +61,8 @@ ask --ez with_keyboard true; case "$at" in *hidden*) check "hidden without a key
 open; ask; case "$at" in *hidden*|*off*) check "back with the keyboard" 1 ;; *) check "back with the keyboard" 0 ;; esac
 ask --ez with_keyboard false
 size=$(adb shell wm size | tail -1 | sed 's/.*: //' | tr -d '\r'); w=${size%x*}; h=${size#*x}
-adb shell input swipe $x $y $((w / 2)) $((h * 90 / 100)) 1200; ask
+density=$(adb shell wm density | tail -1 | sed 's/.*: //' | tr -d '\r')
+adb shell input swipe $x $y $((w / 2)) $((h - 130 * density / 160)) 1200; ask
 case "$at" in *hidden*) check "dropped on the cross" 0 ;; *) check "dropped on the cross" 1 ;; esac
 adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4; shot f7-options-hidden
 ask --ez shown true --es theme light; adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 3; shot f7-options

@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
 
 /** One key of the keyboard: a letter or a drawn icon. */
 final class KeyView extends View {
@@ -33,9 +34,13 @@ final class KeyView extends View {
     }
 
     void set(Icon icon, String label, String description) {
+        if (icon == this.icon && description.contentEquals(getContentDescription())) {
+            return;
+        }
         this.icon = icon;
         this.label = label;
         setContentDescription(description);
+        sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED); // some versions don't notice by themselves
         invalidate();
     }
 

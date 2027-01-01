@@ -134,6 +134,7 @@ public class AppTest {
         find(By.clazz("android.widget.EditText")).click();
         find(By.descStartsWith("میکروفون"));
         shot("3-keyboard");
+        Point left = find(By.desc("برداشتن آخرین متن")).getVisibleCenter();
 
         // held, Persian
         hold("fa_gyro_0", 1500);
@@ -145,7 +146,7 @@ public class AppTest {
         Log.i("SedaNevisTest", "field: " + s);
         assertTrue(s, s.contains("بروم. Hello"));
         // undo takes back the English only
-        find(By.desc("برداشتن آخرین متن")).click();
+        ui.click(left.x, left.y);
         SystemClock.sleep(800);
         s = ui.findObject(By.clazz("android.widget.EditText")).getText();
         assertTrue(s, s.contains("دانشگاه") && !s.contains("Hello"));
@@ -161,7 +162,6 @@ public class AppTest {
         written("همکاران");
 
         // cancelled, with the key that takes back at other times
-        Point left = find(By.desc("برداشتن آخرین متن")).getVisibleCenter();
         Dictation.testAudio = wav("en_lessac_0");
         find(By.descStartsWith("میکروفون")).click();
         find(By.textContains("دوباره بزنید"));

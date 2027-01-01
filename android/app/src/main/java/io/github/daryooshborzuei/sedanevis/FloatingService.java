@@ -398,7 +398,7 @@ public final class FloatingService extends AccessibilityService implements Dicta
     }
 
     private boolean overBin(float x, float y) {
-        return Math.hypot(x - bin.middle.x, y - bin.middle.y) < dp(56);
+        return Math.hypot(x - bin.middle.x, y - bin.middle.y) < dp(76);
     }
 
     @Override
