@@ -105,6 +105,7 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
         status = Ui.text(this, "", 14, Ui.SOFT, false);
         status.setGravity(Gravity.CENTER);
         status.setMaxLines(2);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); // screen readers say what happens
         status.setTypeface(Typeface.DEFAULT);
         KeyView settings = key(KeyView.Icon.SETTINGS, "", prefs.tr("تنظیمات", "Settings"), Ui.BACK, new Act() {
             @Override
@@ -129,6 +130,7 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
             }
         });
         mic = new MicView(this, dictation, this);
+        mic.setContentDescription(prefs.tr("میکروفون: شروع و پایان صحبت", "Microphone: start and finish speaking"));
         KeyView delete = key(KeyView.Icon.BACKSPACE, "", prefs.tr("پاک کردن", "Delete"), Ui.KEY, new Act() {
             @Override
             public void run() {
@@ -231,7 +233,6 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
             default:
                 status.setText(prefs.tr("نگه دارید و صحبت کنید", "Hold and speak"));
         }
-        mic.setContentDescription(busy ? prefs.tr("پایان صحبت", "Finish speaking") : prefs.tr("شروع صحبت", "Start speaking"));
         mic.invalidate();
     }
 

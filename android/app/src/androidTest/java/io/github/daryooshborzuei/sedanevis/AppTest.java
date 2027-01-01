@@ -118,7 +118,7 @@ public class AppTest {
     private void hold(String clip, int extra) throws Exception {
         short[] x = wav(clip);
         Dictation.testAudio = x;
-        Point p = find(By.desc("شروع صحبت")).getVisibleCenter();
+        Point p = find(By.descStartsWith("میکروفون")).getVisibleCenter();
         ui.executeShellCommand("input swipe " + p.x + " " + p.y + " " + p.x + " " + p.y + " " + (x.length / 16 + extra));
     }
 
@@ -147,7 +147,7 @@ public class AppTest {
         find(By.textContains("همه‌چیز آماده است"));
         shot("2-ready");
         find(By.clazz("android.widget.EditText")).click();
-        find(By.desc("شروع صحبت"));
+        find(By.descStartsWith("میکروفون"));
         shot("3-keyboard");
 
         // held, Persian
@@ -167,18 +167,19 @@ public class AppTest {
 
         // tapped: hands-free until the next tap
         Dictation.testAudio = wav("fa_gyro_3");
-        find(By.desc("شروع صحبت")).click();
+        find(By.descStartsWith("میکروفون")).click();
         find(By.textContains("دوباره بزنید"));
         SystemClock.sleep(2500);
         shot("5-recording");
         SystemClock.sleep(4000);
-        find(By.desc("پایان صحبت")).click();
+        find(By.descStartsWith("میکروفون")).click();
         written("همکاران");
 
         // cancelled
         Dictation.testAudio = wav("en_lessac_0");
-        find(By.desc("شروع صحبت")).click();
-        SystemClock.sleep(3500);
+        find(By.descStartsWith("میکروفون")).click();
+        find(By.textContains("دوباره بزنید"));
+        SystemClock.sleep(3000);
         find(By.desc("انصراف")).click();
         SystemClock.sleep(2500);
         s = ui.findObject(By.clazz("android.widget.EditText")).getText();
@@ -186,10 +187,11 @@ public class AppTest {
 
         // silence
         Dictation.testAudio = new short[16000];
-        find(By.desc("شروع صحبت")).click();
+        find(By.descStartsWith("میکروفون")).click();
         SystemClock.sleep(1800);
-        find(By.desc("پایان صحبت")).click();
+        find(By.descStartsWith("میکروفون")).click();
         find(By.textContains("گفتاری شنیده نشد"));
+        shot("5b-silence");
         Dictation.testAudio = null;
         ui.pressBack();
     }
