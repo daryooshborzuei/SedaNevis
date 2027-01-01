@@ -18,6 +18,9 @@ final class Native {
     /** Adds 16 kHz mono samples; returns their loudness, 0..1. */
     static native float clipPush(long clip, short[] pcm, int n);
 
+    /** Milliseconds of silence since the last speech; -1 while none was heard. */
+    static native int clipQuiet(long clip);
+
     static native void clipEnd(long clip, boolean cancelled);
 
     static native void clipFree(long clip);

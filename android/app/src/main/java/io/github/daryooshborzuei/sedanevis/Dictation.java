@@ -7,7 +7,9 @@ import android.content.res.AssetFileDescriptor;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
+import android.media.AudioRecordingConfiguration;
 import android.media.MediaRecorder;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
@@ -19,11 +21,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Records and recognizes. All methods are for the main thread, which also gets the answers. */
+/**
+ * Records and recognizes, for the keyboard and the floating button: one dictation at a time, which belongs to the one
+ * that started it. All methods are for the main thread, which also gets the answers.
+ */
 final class Dictation {
     enum State { IDLE, STARTING, RECORDING, WORKING }
 
-    enum Problem { NO_PERMISSION, NO_MICROPHONE, NO_SPEECH, TOO_SHORT, ENGINE }
+    enum Problem { NO_PERMISSION, NO_MICROPHONE, MICROPHONE_TAKEN, NO_SPEECH, TOO_SHORT, ENGINE }
 
     interface Listener {
         void onState(State s);
@@ -38,6 +43,10 @@ final class Dictation {
     /** Recorded after the release, so that the end of the last word is not cut off. */
     private static final int TAIL_MS = 200;
     private static final int MAX_MS = 10 * 60 * 1000;
+    /** A dictation that finishes by itself does so after this much silence, */
+    private static final int AUTO_MS = 2500;
+    /** or when nothing is said for this long. */
+    private static final int AUTO_NOTHING_MS = 8000;
     /** The models take about 200 MB: give it back when they have not been used for a while. */
     private static final int KEEP_MS = 5 * 60 * 1000;
 
@@ -56,10 +65,19 @@ final class Dictation {
     private final class Take {
         final long clip = Native.clipNew();
         final CountDownLatch recorded = new CountDownLatch(1);
+        final Listener owner;
+        final boolean auto;
         volatile boolean stop;
         volatile boolean cancelled;
         volatile boolean failed;
+        /** Another app holds the microphone: Android gives silence. */
+        volatile boolean silenced;
         volatile int samples;
+
+        Take(Listener owner, boolean auto) {
+            this.owner = owner;
+            this.auto = auto;
+        }
     }
 
     private final Context context;
@@ -79,7 +97,6 @@ final class Dictation {
     };
     /** Belongs to the worker thread. */
     private long engine;
-    private Listener listener;
     private Take take;
     private State state = State.IDLE;
     volatile float level;
@@ -88,26 +105,14 @@ final class Dictation {
         context = c;
     }
 
-    void listen(Listener l) {
-        listener = l;
+    /** The state of this one's dictation. */
+    State state(Listener l) {
+        return take != null && take.owner == l ? state : State.IDLE;
     }
 
-    void unlisten(Listener l) {
-        if (listener == l) {
-            cancel();
-            listener = null;
-        }
-    }
-
-    State state() {
-        return state;
-    }
-
-    private void set(State s) {
+    private void set(Take t, State s) {
         state = s;
-        if (listener != null) {
-            listener.onState(s);
-        }
+        t.owner.onState(s);
     }
 
     /** Loads the models ahead, while the user gets ready to speak. */
@@ -156,19 +161,20 @@ final class Dictation {
         }
     }
 
-    void start() {
+    /** `auto`: finish when the user falls silent, without waiting for `stop`. */
+    void start(Listener owner, boolean auto) {
         if (state != State.IDLE) {
             return;
         }
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            problem(Problem.NO_PERMISSION);
+            owner.onProblem(Problem.NO_PERMISSION);
             return;
         }
         main.removeCallbacks(unload);
-        final Take t = new Take();
+        final Take t = new Take(owner, auto);
         take = t;
         level = 0;
-        set(State.STARTING);
+        set(t, State.STARTING);
         Thread r = new Thread("recorder") {
             @Override
             public void run() {
@@ -232,6 +238,8 @@ final class Dictation {
             a.startRecording();
             short[] buf = new short[RATE / 25];
             long begun = SystemClock.elapsedRealtime();
+            long look = begun + 500;
+            boolean ending = false;
             long stopAt = 0;
             while (!t.cancelled) {
                 int n = a.read(buf, 0, buf.length);
@@ -251,7 +259,7 @@ final class Dictation {
                             @Override
                             public void run() {
                                 if (take == t && state == State.STARTING) {
-                                    set(State.RECORDING);
+                                    set(t, State.RECORDING);
                                 }
                             }
                         });
@@ -259,7 +267,23 @@ final class Dictation {
                     t.samples += n;
                 }
                 long now = SystemClock.elapsedRealtime();
+                if (now >= look) {
+                    look = now + 200;
+                    if (Build.VERSION.SDK_INT >= 29 && !t.silenced) {
+                        AudioRecordingConfiguration c = a.getActiveRecordingConfiguration();
+                        t.silenced = c != null && c.isClientSilenced();
+                        if (t.silenced) {
+                            Log.w(TAG, "the microphone is silenced");
+                        }
+                    }
+                    int quiet = t.auto && !ending ? Native.clipQuiet(t.clip) : 0;
+                    ending |= quiet > AUTO_MS || quiet < 0 && now - begun > AUTO_NOTHING_MS;
+                    if (ending && !t.stop) {
+                        finish(t);
+                    }
+                }
                 if (now - begun > MAX_MS) {
+                    finish(t);
                     return;
                 }
                 if (t.stop) {
@@ -277,21 +301,35 @@ final class Dictation {
         }
     }
 
+    /** From the recorder: the dictation ends by itself. */
+    private void finish(final Take t) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (take == t) {
+                    stop(t.owner);
+                }
+            }
+        });
+    }
+
     /** The user has finished speaking. */
-    void stop() {
-        if (take != null && (state == State.STARTING || state == State.RECORDING)) {
+    void stop(Listener owner) {
+        State s = state(owner);
+        if (s == State.STARTING || s == State.RECORDING) {
             take.stop = true;
-            set(State.WORKING);
+            set(take, State.WORKING);
         }
     }
 
-    /** Throws the dictation away. */
-    void cancel() {
-        if (take != null) {
-            take.cancelled = true;
+    /** Throws this one's dictation away. */
+    void cancel(Listener owner) {
+        if (state(owner) != State.IDLE) {
+            Take t = take;
+            t.cancelled = true;
             take = null;
             keep();
-            set(State.IDLE);
+            set(t, State.IDLE);
         }
     }
 
@@ -301,22 +339,43 @@ final class Dictation {
         }
         take = null;
         keep();
-        set(State.IDLE);
+        set(t, State.IDLE);
         if (t.failed) {
-            problem(Problem.NO_MICROPHONE);
             Log.w(TAG, "no microphone");
+            t.owner.onProblem(Problem.NO_MICROPHONE);
         } else if (text == null) {
-            problem(Problem.ENGINE);
-        } else if (text.isEmpty()) {
-            problem(t.samples < RATE * 7 / 10 ? Problem.TOO_SHORT : Problem.NO_SPEECH);
-        } else if (listener != null) {
-            listener.onText(text);
+            t.owner.onProblem(Problem.ENGINE);
+        } else if (!text.isEmpty()) {
+            t.owner.onText(text);
+        } else if (t.silenced) {
+            t.owner.onProblem(Problem.MICROPHONE_TAKEN);
+        } else {
+            t.owner.onProblem(t.samples < RATE * 7 / 10 ? Problem.TOO_SHORT : Problem.NO_SPEECH);
         }
     }
 
-    private void problem(Problem p) {
-        if (listener != null) {
-            listener.onProblem(p);
+    /** Is a space needed between what is before the cursor and a dictated text? */
+    static boolean space(CharSequence before) {
+        if (before == null || before.length() == 0) {
+            return false;
+        }
+        char c = before.charAt(before.length() - 1);
+        return !Character.isWhitespace(c) && "([{«\"'".indexOf(c) < 0;
+    }
+
+    /** What went wrong, for the user. */
+    static String say(Prefs p, Problem what) {
+        switch (what) {
+            case NO_PERMISSION:
+                return p.tr("اجازهٔ میکروفون لازم است", "The microphone permission is needed");
+            case NO_MICROPHONE:
+                return p.tr("میکروفون در دسترس نیست", "The microphone is not available");
+            case MICROPHONE_TAKEN:
+                return p.tr("صدایی از میکروفون نرسید؛ شاید برنامهٔ دیگری آن را گرفته است", "No sound from the microphone; another app may be using it");
+            case ENGINE:
+                return p.tr("خطا در تشخیص گفتار", "Speech recognition failed");
+            default:
+                return p.tr("گفتاری شنیده نشد؛ دوباره امتحان کنید", "No speech was heard; try again");
         }
     }
 }

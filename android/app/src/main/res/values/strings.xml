@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">SedaNevis</string>
     <string name="subtype">Persian and English voice</string>
+    <string name="floating">SedaNevis floating button</string>
+    <string name="floating_summary">Write by speaking, with your own keyboard</string>
+    <string name="floating_description">Shows a small microphone at the edge of the screen. Tap it, speak, and your words are written where the cursor is, with the keyboard you already have.\n\nAndroid lets an app write into another app only through this permission. SedaNevis uses it only to write what you dictate. It does not store or send what is on the screen, and it has no internet permission.</string>
 </resources>

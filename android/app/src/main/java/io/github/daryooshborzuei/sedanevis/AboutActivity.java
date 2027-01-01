@@ -16,6 +16,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -27,8 +28,10 @@ public final class AboutActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
-        super.onCreate(b);
         final Prefs prefs = new Prefs(this);
+        setTheme(prefs.dark() ? R.style.App : R.style.AppLight);
+        super.onCreate(b);
+        Ui.load(prefs);
         final boolean fa = prefs.persian();
         String version = "1.0";
         try {
@@ -37,7 +40,7 @@ public final class AboutActivity extends Activity {
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             // keep the default
         }
-        getWindow().setStatusBarColor(Head.TOP);
+        Ui.bars(getWindow(), Head.TOP, true, Ui.back, Ui.dark);
 
         LinearLayout page = Ui.column(this);
         page.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -53,16 +56,16 @@ public final class AboutActivity extends Activity {
         head.setBackground(new Head.Back(getResources().getDisplayMetrics().density));
         page.addView(head, Ui.wide(0));
 
-        line(page, prefs.tr("ایده، طراحی و ساخت", "Idea, design and development"), 15, Ui.TEAL, false, 26);
-        line(page, fa ? "داریوش برزوئی" : "Daryoosh Borzuei", 34, Ui.WHITE, true, 4);
-        line(page, fa ? "Daryoosh Borzuei" : "داریوش برزوئی", 15, Ui.DIM, false, 2);
+        line(page, prefs.tr("ایده، طراحی و ساخت", "Idea, design and development"), 15, Ui.accent, false, 26);
+        line(page, fa ? "داریوش برزوئی" : "Daryoosh Borzuei", 34, Ui.text, true, 4);
+        line(page, fa ? "Daryoosh Borzuei" : "داریوش برزوئی", 15, Ui.dim, false, 2);
         View bar = new View(this);
-        bar.setBackground(Ui.box(this, Ui.TEAL, 2));
+        bar.setBackground(Ui.box(this, Ui.teal, 2));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 3));
         p.topMargin = Ui.dp(this, 16);
         page.addView(bar, p);
         line(page, prefs.tr("با این باور که نوشتن باید به سادگیِ حرف زدن باشد؛\nرایگان، متن‌باز و بدون نیاز به اینترنت.",
-                "Writing should be as easy as speaking:\nfree, open source, and without the internet."), 16, Ui.SOFT, false, 20);
+                "Writing should be as easy as speaking:\nfree, open source, and without the internet."), 16, Ui.soft, false, 20);
 
         TextView git = Ui.button(this, GITHUB, true, new View.OnClickListener() {
             @Override
@@ -78,19 +81,37 @@ public final class AboutActivity extends Activity {
         p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = Ui.dp(this, 26);
         page.addView(git, p);
-        line(page, "Speech recognition: TinyASR  •  Apache License 2.0", 12, Ui.DIM, false, 34);
-        line(page, "Voice activity detection: Silero VAD  •  MIT License", 12, Ui.DIM, false, 2);
+        line(page, "Speech recognition: TinyASR  •  Apache License 2.0", 12, Ui.dim, false, 34);
+        line(page, "Voice activity detection: Silero VAD  •  MIT License", 12, Ui.dim, false, 2);
         View end = new View(this);
         page.addView(end, new LinearLayout.LayoutParams(1, Ui.dp(this, 26)));
 
         ScrollView s = new ScrollView(this);
-        s.setBackgroundColor(Ui.BACK);
+        s.setBackgroundColor(Ui.back);
         s.setClipToPadding(false);
         s.addView(page);
+        // behind the system's bars: the header's color above, the page's below
+        final View above = new View(this);
+        final View below = new View(this);
+        above.setBackgroundColor(Head.TOP);
+        below.setBackgroundColor(Ui.back);
+        int match = ViewGroup.LayoutParams.MATCH_PARENT;
         LinearLayout root = Ui.column(this);
-        root.setBackgroundColor(Head.TOP);
-        root.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        Ui.fit(root, true);
+        root.setBackgroundColor(Ui.back);
+        root.addView(above, new LinearLayout.LayoutParams(match, 0));
+        root.addView(s, new LinearLayout.LayoutParams(match, 0, 1));
+        root.addView(below, new LinearLayout.LayoutParams(match, 0));
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            @SuppressWarnings("deprecation")
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
+                above.getLayoutParams().height = i.getSystemWindowInsetTop();
+                below.getLayoutParams().height = i.getSystemWindowInsetBottom();
+                v.setPadding(i.getSystemWindowInsetLeft(), 0, i.getSystemWindowInsetRight(), 0);
+                v.requestLayout();
+                return i;
+            }
+        });
         setContentView(root);
     }
 

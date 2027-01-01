@@ -7,15 +7,59 @@ mod clip;
 mod engine;
 
 use std::io::Read;
-use std::sync::Arc;
 use std::sync::atomic::Ordering::SeqCst;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use jni::JNIEnv;
 use jni::objects::{JClass, JIntArray, JLongArray, JShortArray, JString};
 use jni::sys::{jfloat, jint, jlong, jstring};
 
-use clip::Clip;
+use tinyasr::{Vad, VadState};
+
+use clip::{Clip, RATE};
 use engine::{Engine, Lang, Packed};
+
+/// Tells speech from silence while a dictation is recorded; kept once it is loaded (2 MB).
+static VAD: OnceLock<Vad> = OnceLock::new();
+
+/// A dictation, and how far it was listened through for speech.
+#[derive(Default)]
+struct Take {
+    clip: Clip,
+    ear: Mutex<Ear>,
+}
+
+#[derive(Default)]
+struct Ear {
+    state: VadState,
+    heard: usize,
+    speaking: bool,
+    /// Where speech was last heard.
+    last: Option<usize>,
+}
+
+/// Samples the detector hears at a time.
+const HOP: usize = 512;
+
+impl Take {
+    /// Samples since the last speech; None: none was heard yet.
+    fn quiet(&self) -> Option<usize> {
+        let n = self.clip.len();
+        let mut e = self.ear.lock().unwrap();
+        if let Some(vad) = VAD.get() {
+            while e.heard + HOP <= n {
+                let x = self.clip.copy(e.heard, e.heard + HOP);
+                let p = vad.chunk(&mut e.state, &x);
+                e.speaking = p > 0.5 || (e.speaking && p > 0.35); // as tinyasr does
+                e.heard += HOP;
+                if e.speaking {
+                    e.last = Some(e.heard);
+                }
+            }
+        }
+        e.last.map(|l| n.saturating_sub(l))
+    }
+}
 
 /// Runs the calling thread on the fastest cores (the threads the engine starts from it follow) and returns how many
 /// there are: a slow core that takes part makes every step wait for it.
@@ -65,6 +109,11 @@ fn load(env: &mut JNIEnv, fds: &JIntArray, at: &JLongArray, len: &JLongArray) ->
     env.get_long_array_region(at, 0, &mut a).map_err(|e| e.to_string())?;
     env.get_long_array_region(len, 0, &mut l).map_err(|e| e.to_string())?;
     let p = |i: usize| Part { fd: f[i], at: a[i], end: a[i] + l[i] };
+    if VAD.get().is_none() {
+        let mut b = Vec::new();
+        flate2::read::GzDecoder::new(p(2)).read_to_end(&mut b).map_err(|e| e.to_string())?;
+        let _ = VAD.set(Vad::from_onnx(&b)?);
+    }
     let threads = use_big_cores();
     Engine::load(Packed { fa: p(0), en: p(1), vad: p(2), lid: p(3) }, threads)
 }
@@ -97,11 +146,15 @@ pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_free(_: J
 /// A new dictation; give it back with `clipFree`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_clipNew(_: JNIEnv, _: JClass) -> jlong {
-    Arc::into_raw(Arc::new(Clip::default())) as jlong
+    Arc::into_raw(Arc::new(Take::default())) as jlong
+}
+
+fn take(p: jlong) -> &'static Take {
+    unsafe { &*(p as *const Take) }
 }
 
 fn clip(p: jlong) -> &'static Clip {
-    unsafe { &*(p as *const Clip) }
+    &take(p).clip
 }
 
 /// Adds `n` samples (16 kHz mono) and returns their loudness, 0..1.
@@ -118,6 +171,12 @@ pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_clipPush(
     c.level()
 }
 
+/// Milliseconds of silence since the last speech; -1 while none was heard.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_clipQuiet(_: JNIEnv, _: JClass, c: jlong) -> jint {
+    take(c).quiet().map_or(-1, |n| (n * 1000 / RATE) as jint)
+}
+
 /// The recording has ended; `cancelled`: throw it away.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_clipEnd(_: JNIEnv, _: JClass, c: jlong, cancelled: jni::sys::jboolean) {
@@ -130,7 +189,7 @@ pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_clipEnd(_
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_daryooshborzuei_sedanevis_Native_clipFree(_: JNIEnv, _: JClass, c: jlong) {
-    drop(unsafe { Arc::from_raw(c as *const Clip) });
+    drop(unsafe { Arc::from_raw(c as *const Take) });
 }
 
 /// Recognizes the dictation, following it while it is recorded: call it on a thread of its own, one at a time.

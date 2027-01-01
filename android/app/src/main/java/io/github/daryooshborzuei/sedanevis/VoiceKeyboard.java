@@ -29,13 +29,18 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
     /** The last text written, for undo. */
     private String last;
     private boolean handsFree;
-    private boolean builtFa;
+    private String built;
 
     @Override
     public void onCreate() {
         super.onCreate();
         prefs = new Prefs(this);
         dictation = Dictation.get(this);
+    }
+
+    /** What the keys were built for: they are built anew when it changes. */
+    private String look() {
+        return prefs.persian() + " " + prefs.dark();
     }
 
     private interface Act {
@@ -53,7 +58,7 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
     }
 
     private KeyView mark(final String s) {
-        return key(KeyView.Icon.NONE, s, s, Ui.KEY, new Act() {
+        return key(KeyView.Icon.NONE, s, s, Ui.key, new Act() {
             @Override
             public void run() {
                 mark(s, true);
@@ -77,7 +82,11 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
 
     @Override
     public View onCreateInputView() {
-        builtFa = prefs.persian();
+        Ui.load(prefs);
+        built = look();
+        if (getWindow().getWindow() != null) {
+            Ui.bars(getWindow().getWindow(), 0, true, Ui.keyboard, Ui.dark);
+        }
         int match = ViewGroup.LayoutParams.MATCH_PARENT;
         int g = Ui.dp(this, 3);
         int keyH = Ui.dp(this, 46);
@@ -85,14 +94,14 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
 
         LinearLayout all = Ui.column(this);
         all.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        all.setBackgroundColor(Ui.BACK);
+        all.setBackgroundColor(Ui.keyboard);
         all.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
         Ui.fit(all, false);
 
         LinearLayout top = Ui.row(this);
-        lang = Ui.text(this, "", 13, Ui.TEAL, true);
+        lang = Ui.text(this, "", 13, Ui.accent, true);
         lang.setGravity(Gravity.CENTER);
-        lang.setBackground(Ui.touchable(this, Ui.CARD, 18));
+        lang.setBackground(Ui.touchable(this, Ui.key, 18));
         lang.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
         lang.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -102,12 +111,12 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
                 refresh();
             }
         });
-        status = Ui.text(this, "", 14, Ui.SOFT, false);
+        status = Ui.text(this, "", 14, Ui.soft, false);
         status.setGravity(Gravity.CENTER);
         status.setMaxLines(2);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); // screen readers say what happens
         status.setTypeface(Typeface.DEFAULT);
-        KeyView settings = key(KeyView.Icon.SETTINGS, "", prefs.tr("تنظیمات", "Settings"), Ui.BACK, new Act() {
+        KeyView settings = key(KeyView.Icon.SETTINGS, "", prefs.tr("تنظیمات", "Settings"), Ui.keyboard, new Act() {
             @Override
             public void run() {
                 openApp();
@@ -119,10 +128,10 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
         all.addView(top, Ui.at(match, Ui.dp(this, 44), 0, 0, 0, 0, 0));
 
         LinearLayout middle = Ui.row(this);
-        undo = key(KeyView.Icon.UNDO, "", "", Ui.KEY, new Act() {
+        undo = key(KeyView.Icon.UNDO, "", "", Ui.key, new Act() {
             @Override
             public void run() {
-                if (dictation.state() != Dictation.State.IDLE) {
+                if (state() != Dictation.State.IDLE) {
                     cancel();
                 } else {
                     undo();
@@ -131,7 +140,7 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
         });
         mic = new MicView(this, dictation, this);
         mic.setContentDescription(prefs.tr("میکروفون: شروع و پایان صحبت", "Microphone: start and finish speaking"));
-        KeyView delete = key(KeyView.Icon.BACKSPACE, "", prefs.tr("پاک کردن", "Delete"), Ui.KEY, new Act() {
+        KeyView delete = key(KeyView.Icon.BACKSPACE, "", prefs.tr("پاک کردن", "Delete"), Ui.key, new Act() {
             @Override
             public void run() {
                 last = null;
@@ -151,19 +160,19 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
         all.addView(marks, Ui.at(match, Ui.dp(this, 42), 0, 0, 0, 0, 0));
 
         LinearLayout bottom = Ui.row(this);
-        bottom.addView(key(KeyView.Icon.KEYBOARD, "", prefs.tr("کیبورد قبلی", "Previous keyboard"), Ui.KEY, new Act() {
+        bottom.addView(key(KeyView.Icon.KEYBOARD, "", prefs.tr("کیبورد قبلی", "Previous keyboard"), Ui.key, new Act() {
             @Override
             public void run() {
                 previousKeyboard();
             }
         }), Ui.at(side, match, 0, g, 0, g, 0));
-        bottom.addView(key(KeyView.Icon.SPACE, "", prefs.tr("فاصله", "Space"), Ui.KEY, new Act() {
+        bottom.addView(key(KeyView.Icon.SPACE, "", prefs.tr("فاصله", "Space"), Ui.key, new Act() {
             @Override
             public void run() {
                 mark(" ", false);
             }
         }), Ui.at(0, match, 1, g, 0, g, 0));
-        bottom.addView(key(KeyView.Icon.ENTER, "", prefs.tr("ورود", "Enter"), Ui.KEY, new Act() {
+        bottom.addView(key(KeyView.Icon.ENTER, "", prefs.tr("ورود", "Enter"), Ui.key, new Act() {
             @Override
             public void run() {
                 enter();
@@ -177,10 +186,9 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        if (builtFa != prefs.persian()) {
+        if (!look().equals(built)) {
             setInputView(onCreateInputView());
         }
-        dictation.listen(this);
         dictation.prepare();
         if (!restarting) {
             last = null;
@@ -191,14 +199,14 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
     @Override
     public void onFinishInputView(boolean finishing) {
         super.onFinishInputView(finishing);
-        if (dictation.state() != Dictation.State.WORKING) {
-            dictation.cancel(); // never listens behind a closed keyboard
+        if (state() != Dictation.State.WORKING) {
+            dictation.cancel(this); // never listens behind a closed keyboard
         }
     }
 
     @Override
     public void onDestroy() {
-        dictation.unlisten(this);
+        dictation.cancel(this);
         super.onDestroy();
     }
 
@@ -212,7 +220,7 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
         if (status == null) {
             return;
         }
-        Dictation.State s = dictation.state();
+        Dictation.State s = state();
         String l = prefs.lang();
         lang.setText(l == null ? prefs.tr("خودکار", "Auto") : l.equals("fa") ? "فارسی" : "English");
         boolean busy = s != Dictation.State.IDLE;
@@ -239,20 +247,24 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
     // the microphone
 
     @Override
+    public Dictation.State state() {
+        return dictation.state(this);
+    }
+
+    @Override
     public void begin() {
         handsFree = false;
-        dictation.listen(this);
-        dictation.start();
+        dictation.start(this, false);
     }
 
     @Override
     public void end() {
-        dictation.stop();
+        dictation.stop(this);
     }
 
     @Override
     public void cancel() {
-        dictation.cancel();
+        dictation.cancel(this);
     }
 
     @Override
@@ -279,8 +291,7 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
             return;
         }
         CharSequence before = ic.getTextBeforeCursor(1, 0);
-        boolean space = before != null && before.length() == 1 && !Character.isWhitespace(before.charAt(0)) && "([{«\"'".indexOf(before.charAt(0)) < 0;
-        last = (space ? " " : "") + text;
+        last = (Dictation.space(before) ? " " : "") + text;
         ic.commitText(last, 1);
         refresh();
         if (prefs.back()) {
@@ -290,20 +301,9 @@ public final class VoiceKeyboard extends InputMethodService implements Dictation
 
     @Override
     public void onProblem(Dictation.Problem p) {
-        switch (p) {
-            case NO_PERMISSION:
-                status.setText(prefs.tr("اجازهٔ میکروفون لازم است", "The microphone permission is needed"));
-                openApp();
-                break;
-            case NO_MICROPHONE:
-                status.setText(prefs.tr("میکروفون در دسترس نیست", "The microphone is not available"));
-                break;
-            case TOO_SHORT:
-            case NO_SPEECH:
-                status.setText(prefs.tr("گفتاری شنیده نشد؛ دوباره امتحان کنید", "No speech was heard; try again"));
-                break;
-            default:
-                status.setText(prefs.tr("خطا در تشخیص گفتار", "Speech recognition failed"));
+        status.setText(Dictation.say(prefs, p));
+        if (p == Dictation.Problem.NO_PERMISSION) {
+            openApp();
         }
     }
 

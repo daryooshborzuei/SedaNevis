@@ -12,5 +12,8 @@ adb logcat -c
 adb shell am instrument -w $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee test-results/tests.txt
 adb logcat -d > test-results/logcat.txt
 grep -E "SedaNevis|AndroidRuntime|FATAL" test-results/logcat.txt | tail -80
-adb pull /sdcard/Android/data/$pkg/files test-results/screens
-grep -q "^OK (" test-results/tests.txt
+adb pull /sdcard/Android/data/$pkg/files/. test-results/screens
+adb logcat -c
+sh ./test-floating.sh
+floating=$?
+grep -q "^OK (" test-results/tests.txt && [ $floating = 0 ]

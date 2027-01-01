@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- windows coming and going, to keep clear of the keyboard: no other event is asked for -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagInputMethodEditor"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/floating_description"
+    android:notificationTimeout="100"
+    android:settingsActivity="io.github.daryooshborzuei.sedanevis.MainActivity"
+    android:summary="@string/floating_summary" />

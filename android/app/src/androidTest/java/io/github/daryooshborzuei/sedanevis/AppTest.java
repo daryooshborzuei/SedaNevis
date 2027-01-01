@@ -25,9 +25,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.InputStream;
 
 /** The engine on recorded speech, and the whole way from the microphone key to the text in a field. */
 @RunWith(AndroidJUnit4.class)
@@ -43,23 +41,7 @@ public class AppTest {
     }
 
     private short[] wav(String name) throws Exception {
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        try (InputStream i = in.getContext().getAssets().open(name + ".wav")) {
-            byte[] b = new byte[65536];
-            for (int n; (n = i.read(b)) > 0; ) {
-                o.write(b, 0, n);
-            }
-        }
-        byte[] b = o.toByteArray();
-        int at = 12;
-        while (b[at] != 'd' || b[at + 1] != 'a' || b[at + 2] != 't' || b[at + 3] != 'a') {
-            at++;
-        }
-        short[] x = new short[(b.length - at - 8) / 2];
-        for (int i = 0; i < x.length; i++) {
-            x[i] = (short) ((b[at + 8 + 2 * i] & 0xFF) | b[at + 9 + 2 * i] << 8);
-        }
-        return x;
+        return TestReceiver.wav(app, name);
     }
 
     private void shot(String name) {
@@ -130,11 +112,13 @@ public class AppTest {
     @Test
     public void c_keyboard() throws Exception {
         Prefs p = new Prefs(app);
-        p.persian(true);
+        p.ui("fa");
+        p.theme("dark");
         p.lang(null);
         p.words("");
-        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        open();
         find(By.textContains("کیبورد صوتی آفلاین"));
+        find(By.textContains("اول اجازهٔ میکروفون"));
         shot("1-setup");
         ui.executeShellCommand("pm grant " + PKG + " android.permission.RECORD_AUDIO");
         // the system needs a moment to notice a keyboard that has just been installed
@@ -143,9 +127,10 @@ public class AppTest {
             Log.i("SedaNevisTest", ui.executeShellCommand("ime enable " + id).trim() + " | " + ui.executeShellCommand("ime set " + id).trim());
             SystemClock.sleep(1000);
         }
-        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        find(By.textContains("همه‌چیز آماده است"));
+        open();
+        find(By.textContains("آماده است."));
         shot("2-ready");
+        app.startActivity(new Intent().setClassName(PKG + ".test", PKG + ".FieldActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         find(By.clazz("android.widget.EditText")).click();
         find(By.descStartsWith("میکروفون"));
         shot("3-keyboard");
@@ -193,18 +178,70 @@ public class AppTest {
         find(By.textContains("گفتاری شنیده نشد"));
         shot("5b-silence");
         Dictation.testAudio = null;
+
+        // the keys follow the theme and the language
+        p.theme("light");
+        p.ui("en");
         ui.pressBack();
+        SystemClock.sleep(800);
+        find(By.clazz("android.widget.EditText")).click();
+        find(By.descStartsWith("Microphone"));
+        shot("5c-light-keyboard");
+        p.theme("dark");
+        p.ui("fa");
+        ui.pressBack();
+    }
+
+    private void open() {
+        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    }
+
+    /** Scrolls the page until `s` is on it. */
+    private UiObject2 down(androidx.test.uiautomator.BySelector s) {
+        for (int i = 0; i < 12 && !ui.hasObject(s); i++) {
+            int x = ui.getDisplayWidth() / 2;
+            int h = ui.getDisplayHeight();
+            ui.swipe(x, h * 7 / 10, x, h * 4 / 10, 20);
+            ui.waitForIdle();
+        }
+        return find(s);
+    }
+
+    @Test
+    public void e_look() {
+        Prefs p = new Prefs(app);
+        p.ui("fa");
+        p.theme("dark");
+        open();
+        find(By.textContains("کیبورد صوتی آفلاین"));
+        assertTrue("the trial field is gone", !ui.hasObject(By.clazz("android.widget.EditText")));
+        down(By.text("روشن")).click();
+        SystemClock.sleep(1500);
+        assertEquals("light", p.theme());
+        shot("8-light-settings");
+        down(By.text("English")).click();
+        find(By.textContains("Appearance"));
+        assertEquals("en", p.ui());
+        down(By.text("Made by Daryoosh Borzuei"));
+        shot("9-light-end");
+        open();
+        find(By.textContains("Offline voice keyboard"));
+        shot("7-light-english");
+        p.theme("dark");
+        p.ui("");
     }
 
     @Test
     public void d_about() {
+        new Prefs(app).ui("fa");
         app.startActivity(new Intent(app, AboutActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         find(By.textContains("داریوش برزوئی"));
         shot("6-about");
-        new Prefs(app).persian(false);
-        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        find(By.textContains("Offline voice keyboard"));
-        shot("7-english");
-        new Prefs(app).persian(true);
+        new Prefs(app).theme("light");
+        app.startActivity(new Intent(app, AboutActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        SystemClock.sleep(1000);
+        find(By.textContains("داریوش برزوئی"));
+        shot("6b-about-light");
+        new Prefs(app).theme("dark");
     }
 }

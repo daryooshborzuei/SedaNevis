@@ -2,6 +2,8 @@
 <resources>
     <color name="back">#181B20</color>
     <color name="teal">#45D0B4</color>
+    <color name="light_back">#F0F4F4</color>
+    <color name="light_teal">#0E8272</color>
     <color name="icon_back">#146E64</color>
     <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/back</item>
@@ -9,5 +11,16 @@
         <item name="android:navigationBarColor">@color/back</item>
         <item name="android:colorAccent">@color/teal</item>
         <item name="android:colorPrimary">@color/back</item>
+    </style>
+    <style name="App.Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/teal</item>
+    </style>
+    <style name="AppLight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/light_back</item>
+        <item name="android:colorAccent">@color/light_teal</item>
+        <item name="android:colorPrimary">@color/light_back</item>
+    </style>
+    <style name="AppLight.Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/light_teal</item>
     </style>
 </resources>

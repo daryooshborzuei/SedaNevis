@@ -21,7 +21,6 @@ final class KeyView extends View {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Icon icon;
     private String label = "";
-    private int color = Ui.WHITE;
     private Runnable repeat;
 
     KeyView(Context c, Icon icon, String label, String description, int back, OnClickListener l) {
@@ -81,7 +80,7 @@ final class KeyView extends View {
         float d = getResources().getDisplayMetrics().density;
         float w = getWidth();
         float h = getHeight();
-        paint.setColor(color);
+        paint.setColor(Ui.text);
         if (icon == Icon.NONE) {
             paint.setStyle(Paint.Style.FILL);
             paint.setTextAlign(Paint.Align.CENTER);
