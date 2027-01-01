@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "voice": the microphone key of other keyboards can find it -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="io.github.daryooshborzuei.sedanevis.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:label="@string/subtype"
+        android:imeSubtypeMode="voice"
+        android:overridesImplicitlyEnabledSubtype="true" />
+</input-method>
