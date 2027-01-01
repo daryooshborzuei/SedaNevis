@@ -146,5 +146,15 @@ final class Ui {
                 return i;
             }
         });
+        // a view that comes into a window already shown (the keyboard in a new theme) is not told by itself
+        v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                view.requestApplyInsets();
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {}
+        });
     }
 }

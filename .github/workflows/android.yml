@@ -30,13 +30,19 @@ jobs:
           cp app-release-unsigned.apk /tmp/lean.apk; zip -qd /tmp/lean.apk 'assets/*.model'
           echo "FILE lean.apk $(sha256sum < /tmp/lean.apk | cut -c1-64)"; base64 -w 4000 /tmp/lean.apk; echo END
   test:
+    name: test (${{ matrix.api-level }})
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        api-level: [24, 30, 34, 35]
+        include:
+          - { api-level: 25, profile: pixel }
+          - { api-level: 28, profile: pixel }
+          - { api-level: 30, profile: pixel_6 }
+          - { api-level: 34, profile: pixel_6 }
+          - { api-level: 35, profile: pixel_6 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -51,7 +57,8 @@ jobs:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: default
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
+          emulator-boot-timeout: 400
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim

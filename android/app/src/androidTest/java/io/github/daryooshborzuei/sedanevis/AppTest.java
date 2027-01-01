@@ -188,6 +188,8 @@ public class AppTest {
         find(By.clazz("android.widget.EditText")).click();
         find(By.descStartsWith("Microphone"));
         shot("5c-light-keyboard");
+        int low = find(By.desc("Space")).getVisibleBounds().bottom;
+        assertTrue("the last row is behind the system's bar: " + low, low < ui.getDisplayHeight() * 0.96);
         p.theme("dark");
         p.ui("fa");
         ui.pressBack();
@@ -231,7 +233,7 @@ public class AppTest {
         find(By.text("Turn on")).click();
         find(By.textContains("only through"));
         shot("7b-turn-on");
-        find(By.textContains("Cancel")).click();
+        find(By.res("android", "button2")).click();
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             p.theme("dark");
             p.ui("fa");
