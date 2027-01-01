@@ -396,7 +396,7 @@ public final class MainActivity extends Activity {
         LinearLayout button = card(page, prefs.tr("دکمهٔ شناور", "Floating button"), prefs.tr(
                 "یک میکروفون محو کنار صفحه. کیبورد خودتان، مثلاً Gboard، سر جایش می‌ماند.",
                 "A faint microphone at the edge of the screen. Your own keyboard, such as Gboard, stays in place."));
-        stepRow(button, FLOATING, prefs.tr("دکمهٔ شناور", "Floating button"), prefs.tr("فعال کردن", "Turn on"), 8);
+        stepRow(button, FLOATING, prefs.tr("اجازهٔ نمایش دکمه و نوشتن", "Allow it to show and to write"), prefs.tr("فعال کردن", "Turn on"), 8);
         restricted = Ui.text(this, prefs.tr("پیام «Restricted setting» آمد یا گزینه خاکستری است؟", "Is it greyed out, or a “Restricted setting”?"), 14, Ui.accent, true);
         restricted.setGravity(Gravity.CENTER_VERTICAL);
         restricted.setMinHeight(Ui.dp(this, 44));
@@ -425,7 +425,7 @@ public final class MainActivity extends Activity {
         LinearLayout look = card(page, prefs.tr("ظاهر برنامه", "Appearance"), null);
         final String[] themes = {"light", "dark", ""};
         look.addView(Ui.text(this, prefs.tr("تم", "Theme"), 14, Ui.soft, false), Ui.wide(Ui.dp(this, 10)));
-        look.addView(choices(new String[] {prefs.tr("روشن", "Light"), prefs.tr("تیره", "Dark"), prefs.tr("مانند گوشی", "Phone's")},
+        look.addView(choices(new String[] {prefs.tr("روشن", "Light"), prefs.tr("تیره", "Dark"), prefs.tr("مانند گوشی", "System")},
                 place(themes, prefs.theme()), new Pick() {
                     @Override
                     public void pick(int i) {
@@ -434,7 +434,7 @@ public final class MainActivity extends Activity {
                 }), Ui.wide(Ui.dp(this, 6)));
         final String[] uis = {"fa", "en", ""};
         look.addView(Ui.text(this, prefs.tr("زبان برنامه (Language)", "Language (زبان برنامه)"), 14, Ui.soft, false), Ui.wide(Ui.dp(this, 14)));
-        look.addView(choices(new String[] {"فارسی", "English", prefs.tr("مانند گوشی", "Phone's")}, place(uis, prefs.ui()), new Pick() {
+        look.addView(choices(new String[] {"فارسی", "English", prefs.tr("مانند گوشی", "System")}, place(uis, prefs.ui()), new Pick() {
             @Override
             public void pick(int i) {
                 prefs.ui(uis[i]);

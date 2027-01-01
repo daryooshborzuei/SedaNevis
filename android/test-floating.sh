@@ -56,14 +56,26 @@ shot f5-web
 
 adb shell input keyevent 3; sleep 2
 ask --es wav en_lessac_0 --es theme dark; adb shell input tap $x $y; sleep 9; shot f6-no-field
+sleep 5
 ask --ez with_keyboard true; case "$at" in *hidden*) check "hidden without a keyboard" 0 ;; *) check "hidden without a keyboard" 1 ;; esac
 open; ask; case "$at" in *hidden*|*off*) check "back with the keyboard" 1 ;; *) check "back with the keyboard" 0 ;; esac
 ask --ez with_keyboard false
 size=$(adb shell wm size | tail -1 | sed 's/.*: //' | tr -d '\r'); w=${size%x*}; h=${size#*x}
 adb shell input swipe $x $y $((w / 2)) $((h * 90 / 100)) 1200; ask
 case "$at" in *hidden*) check "dropped on the cross" 0 ;; *) check "dropped on the cross" 1 ;; esac
-ask --ez shown true
-adb shell input keyevent 26; sleep 2; adb shell input keyevent 26; sleep 2
+adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4; shot f7-options-hidden
+ask --ez shown true --es theme light; adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 3; shot f7-options
+
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
+open; ask --es wav en_lessac_0 --es theme dark; shot f8-landscape
+[ "$x" -lt "$h" ] && [ "$y" -lt "$w" ]; check "on the screen in landscape" $?
+before=$(log | grep -c "FIELD \["); adb shell input tap $x $y; sleep 3; shot f8-landscape-listening; sleep 6
+[ "$(log | grep -c "FIELD \[")" -gt "$before" ]; check "written in landscape" $?
+adb shell settings put system user_rotation 0; sleep 2
+
+adb shell input keyevent 223; sleep 2; ask
+case "$at" in *hidden*) say "ok    gone with the screen off" ;; *) say "note: still there with the screen off ($at): no lock screen here?" ;; esac
+adb shell input keyevent 224; sleep 1; adb shell input keyevent 82; sleep 2; ask; say "after unlocking: $at"
 log | grep -E " W | E " | tail -20
 adb logcat -d | grep -E "FATAL|AndroidRuntime: (java|Process)" | head -5
 if log | grep -q "silenced"; then say "WRONG the microphone is silenced in the background"; bad=1; fi

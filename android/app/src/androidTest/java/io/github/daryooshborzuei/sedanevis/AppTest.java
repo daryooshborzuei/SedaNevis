@@ -160,12 +160,13 @@ public class AppTest {
         find(By.descStartsWith("میکروفون")).click();
         written("همکاران");
 
-        // cancelled
+        // cancelled, with the key that takes back at other times
+        Point left = find(By.desc("برداشتن آخرین متن")).getVisibleCenter();
         Dictation.testAudio = wav("en_lessac_0");
         find(By.descStartsWith("میکروفون")).click();
         find(By.textContains("دوباره بزنید"));
         SystemClock.sleep(3000);
-        find(By.desc("انصراف")).click();
+        ui.click(left.x, left.y);
         SystemClock.sleep(2500);
         s = ui.findObject(By.clazz("android.widget.EditText")).getText();
         assertTrue(s, !s.contains("Hello"));
@@ -227,6 +228,19 @@ public class AppTest {
         open();
         find(By.textContains("Offline voice keyboard"));
         shot("7-light-english");
+        find(By.text("Turn on")).click();
+        find(By.textContains("only through"));
+        shot("7b-turn-on");
+        find(By.textContains("Cancel")).click();
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            p.theme("dark");
+            p.ui("fa");
+            open();
+            find(By.textContains("گزینه خاکستری")).click();
+            find(By.textContains("سه‌نقطهٔ"));
+            shot("7c-restricted");
+            ui.pressBack();
+        }
         p.theme("dark");
         p.ui("");
     }
